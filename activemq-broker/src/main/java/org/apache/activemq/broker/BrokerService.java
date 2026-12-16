@@ -111,6 +111,7 @@ import org.apache.activemq.thread.Scheduler;
 import org.apache.activemq.thread.TaskRunnerFactory;
 import org.apache.activemq.transport.TransportFactorySupport;
 import org.apache.activemq.transport.TransportServer;
+import org.apache.activemq.transport.TransportUriValidator;
 import org.apache.activemq.transport.vm.VMTransportFactory;
 import org.apache.activemq.usage.PercentLimitUsage;
 import org.apache.activemq.usage.StoreUsage;
@@ -125,6 +126,7 @@ import org.apache.activemq.util.ServiceStopper;
 import org.apache.activemq.util.StoreUtil;
 import org.apache.activemq.util.ThreadPoolUtils;
 import org.apache.activemq.util.TimeUtils;
+import org.apache.activemq.util.ValidatingObjectFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -312,6 +314,9 @@ public class BrokerService implements Service {
             LOG.warn("Error reading broker version", ie);
         }
         BROKER_VERSION = version;
+
+        // keep FactoryFinder keys inside of their service directories
+        ValidatingObjectFactory.install();
     }
 
     @Override
@@ -345,6 +350,7 @@ public class BrokerService implements Service {
      * @throws Exception
      */
     public TransportConnector addConnector(URI bindAddress) throws Exception {
+        TransportUriValidator.validateTransportUri(bindAddress);
         return addConnector(createTransportConnector(bindAddress));
     }
 
@@ -411,6 +417,7 @@ public class BrokerService implements Service {
      * @throws Exception
      */
     public NetworkConnector addNetworkConnector(URI discoveryAddress) throws Exception {
+        TransportUriValidator.validateDiscoveryUri(discoveryAddress);
         NetworkConnector connector = new DiscoveryNetworkConnector(discoveryAddress);
         return addNetworkConnector(connector);
     }
@@ -422,6 +429,7 @@ public class BrokerService implements Service {
      * @throws Exception
      */
     public ProxyConnector addProxyConnector(URI bindAddress) throws Exception {
+        TransportUriValidator.validateTransportUri(bindAddress);
         ProxyConnector connector = new ProxyConnector();
         connector.setBind(bindAddress);
         connector.setRemote(new URI("fanout:multicast://default"));
@@ -617,6 +625,7 @@ public class BrokerService implements Service {
         MDC.put("activemq.broker", brokerName);
 
         try {
+            ValidatingObjectFactory.install();
             checkMemorySystemUsageLimits();
             if (systemExitOnShutdown && useShutdownHook) {
                 throw new ConfigurationException("'useShutdownHook' property cannot be be used with 'systemExitOnShutdown', please turn it off (useShutdownHook=false)");

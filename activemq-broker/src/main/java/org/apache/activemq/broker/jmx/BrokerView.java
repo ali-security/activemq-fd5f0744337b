@@ -36,6 +36,7 @@ import org.apache.activemq.broker.TransportConnector;
 import org.apache.activemq.broker.region.Subscription;
 import org.apache.activemq.command.*;
 import org.apache.activemq.network.NetworkConnector;
+import org.apache.activemq.transport.TransportUriValidator;
 import org.apache.activemq.util.BrokerSupport;
 import org.apache.activemq.util.TransportValidationUtils;
 import org.slf4j.Logger;
@@ -380,6 +381,7 @@ public class BrokerView implements BrokerViewMBean {
     public String addConnector(String discoveryAddress) throws Exception {
         // Verify a denied transport scheme is not used
         validateAllowedUrl(discoveryAddress);
+        TransportUriValidator.validateTransportUri(new URI(discoveryAddress));
         TransportConnector connector = brokerService.addConnector(discoveryAddress);
         if (connector == null) {
             throw new NoSuchElementException("Not connector matched the given name: " + discoveryAddress);
@@ -392,6 +394,7 @@ public class BrokerView implements BrokerViewMBean {
     public String addNetworkConnector(String discoveryAddress) throws Exception {
         // Verify a denied transport scheme is not used
         validateAllowedUrl(discoveryAddress);
+        TransportUriValidator.validateDiscoveryUri(new URI(discoveryAddress));
         NetworkConnector connector = brokerService.addNetworkConnector(discoveryAddress);
         if (connector == null) {
             throw new NoSuchElementException("Not connector matched the given name: " + discoveryAddress);
