@@ -35,6 +35,7 @@ import org.apache.activemq.command.Message;
 import org.apache.activemq.command.ProducerInfo;
 import org.apache.activemq.filter.AnyDestination;
 import org.apache.activemq.state.ProducerState;
+import org.apache.activemq.util.MarshallingValidationSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -133,6 +134,9 @@ public class RedeliveryPlugin extends BrokerPluginSupport {
         if (messageReference.isExpired() || (poisonCause != null && poisonCause.getMessage() != null && poisonCause.getMessage().contains(DUPLICATE_FROM_STORE_MSG_PREFIX))) {
             // there are three uses of  sendToDeadLetterQueue, we are only interested in valid messages
             return super.sendToDeadLetterQueue(context, messageReference, subscription, poisonCause);
+        } else if (!hasValidProperties(messageReference)) {
+            // a message whose properties can not be safely read can not be scheduled for redelivery
+            return super.sendToDeadLetterQueue(context, messageReference, subscription, poisonCause);
         } else {
             try {
                 Destination regionDestination = (Destination) messageReference.getRegionDestination();
@@ -166,6 +170,17 @@ public class RedeliveryPlugin extends BrokerPluginSupport {
                 LOG.error(toThrow.toString(), exception);
                 throw toThrow;
             }
+        }
+    }
+
+    private boolean hasValidProperties(MessageReference messageReference) {
+        try {
+            MarshallingValidationSupport.validateProperties(messageReference.getMessage());
+            return true;
+        } catch (IOException e) {
+            LOG.warn("Can not schedule redelivery of message {}, its properties can not be read: {}",
+                    messageReference.getMessageId(), e.getMessage());
+            return false;
         }
     }
 
